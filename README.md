@@ -4,6 +4,16 @@
 
 Portable agent skills from BrandOS. Each folder under `skills/` is a standard SKILL.md skill: plain Markdown instructions with YAML frontmatter, no code and no platform-specific tools. They work in Claude.ai, Claude Code, and other agents that load SKILL.md folders.
 
+Part of **keymaker** (see the RandoBrandopocalypse profile).
+
+## The loop these skills serve
+
+1. **Expectation:** write down what you expect before you act.
+2. **Primary check:** check it against real sources (`source-check`).
+3. **Miss:** log where reality differed.
+4. **Draft skill:** turn a repeatable miss into a drafted skill like the ones here, staged as a draft.
+5. **Human approve:** a person approves the draft before anyone uses it.
+
 ## Skills
 
 | Skill | What it does |
