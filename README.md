@@ -2,9 +2,9 @@
 
 ![status: experimental](https://img.shields.io/badge/status-experimental-orange)
 
-Portable agent skills from BrandOS. Each folder under `skills/` is a standard SKILL.md skill: plain Markdown instructions with YAML frontmatter, no code and no platform-specific tools. They work in Claude.ai, Claude Code, and other agents that load SKILL.md folders.
+Portable agent skills from BrandOS, the author's own agent toolkit. Each folder under `skills/` is a standard SKILL.md skill: plain Markdown instructions with YAML frontmatter, no code and no platform-specific tools. They work in Claude.ai, Claude Code, and other agents that load SKILL.md folders.
 
-Part of **keymaker** (see the RandoBrandopocalypse profile).
+Part of **keymaker**, a small portfolio of checkable agent-safety tools (see the [RandoBrandopocalypse profile](https://github.com/RandoBrandopocalypse)).
 
 ## The loop these skills serve
 
