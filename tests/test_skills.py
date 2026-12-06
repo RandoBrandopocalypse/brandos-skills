@@ -37,6 +37,21 @@ class Lint(unittest.TestCase):
             self.assertIn("missing file 'references/missing.md'", errs)
 
 
+    def test_lint_catches_undefined_and_unnamed_terms(self):
+        bad = ("---\nname: demo\ndescription: x\n---\n## Setup\n- **HUMAN**: you.\n"
+               "## Terms\n- **5 Funnels**: the five areas.\n## Steps\nGive it to BOT. HUMAN reviews.\n")
+        good = ("---\nname: demo\ndescription: x\n---\n## Setup\n- **HUMAN**: you.\n"
+                "## Terms\n- **3 Pillars**: the areas: Work, Home, and Money.\n- **BOT**: agent work.\n"
+                "## Steps\nGive it to BOT. HUMAN reviews.\n")
+        for text, want in ((bad, 2), (good, 0)):
+            with tempfile.TemporaryDirectory() as d:
+                s = Path(d, "skills", "demo")
+                s.mkdir(parents=True)
+                (s / "SKILL.md").write_text(text, encoding="utf-8")
+                errs = check_skills.undefined_terms(s / "SKILL.md")
+                self.assertEqual(len(errs), want, errs)
+
+
 class F15Install(unittest.TestCase):
     def test_claude_ai_steps_are_the_zip_flow(self):
         for p in (ROOT / "README.md", SKILL / "README.md"):
@@ -63,20 +78,14 @@ class F25Contradictions(unittest.TestCase):
         self.body = body(self.text)
 
     def test_logins_are_human_only(self):
-        bot = next(l for l in self.body.splitlines() if l.startswith("- **BOT**"))
+        bot = next(l for l in self.body.splitlines() if l.startswith("- **AGENT**: lookups"))
         human = next(l for l in self.body.splitlines() if l.startswith("- **HUMAN**: 5 minutes"))
         self.assertNotIn("login", bot.lower())
         self.assertIn("Logins", human)
 
     def test_bot_maps_to_agent_roles(self):
-        bot = next(l for l in self.body.splitlines() if l.startswith("- **BOT**"))
+        bot = next(l for l in self.body.splitlines() if l.startswith("- **AGENT**: lookups"))
         self.assertIn("AGENT_*", bot)
-
-    def test_terms_defined_before_first_use(self):
-        terms = self.body.index("## Terms")
-        for term in ("5 Funnels", "THINK", "Swap or park?"):
-            with self.subTest(term):
-                self.assertGreater(self.body.index(term), terms)
 
     def test_trigger_is_narrow(self):
         desc = check_skills.frontmatter(self.text)["description"]
