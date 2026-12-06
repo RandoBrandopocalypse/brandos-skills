@@ -7,6 +7,9 @@ Checks
 - every Markdown link target and every backticked path-like token (contains "/" or ends in a known
   file extension) in any tracked .md file resolves to an existing file or folder, relative to the file
   or to the repo root. URLs, ~/ install paths, <placeholders> and generated dist/ outputs are skipped.
+- defined terms (skills with a "## Terms" section): every ALL-CAPS label used outside code is defined
+  as a `- **TERM**:` line under ## Setup (the roster) or ## Terms, and a term that starts with a number ("5 Funnels") must name
+  that many items in its definition, or drop the number.
 Usage: python3 scripts/check_skills.py [REPO_ROOT]   (exit 0 ok, 1 problems)
 """
 import re
@@ -51,6 +54,41 @@ def lint_skill(skill_md: Path) -> list[str]:
     return errs
 
 
+TERM_LINE_RE = re.compile(r"^- \*\*([^*]+)\*\*:\s*(.*)$", re.M)
+CAPS_RE = re.compile(r"\b[A-Z][A-Z_]{2,}(?:\*(?!\*))?")
+COMMON_ACRONYMS = {"YAML", "JSON", "URL", "README"}
+
+
+def undefined_terms(skill_md: Path) -> list[str]:
+    text = skill_md.read_text(encoding="utf-8").replace("\r\n", "\n")
+    if "\n## Terms" not in text:
+        return []
+    rel, errs = skill_md.as_posix(), []
+    body = text.split("\n---\n", 1)[-1]
+    sections = re.split(r"(?m)^## ", body)
+    glossary = "\n".join(sec for sec in sections if sec.startswith(("Setup", "Terms")))
+    terms = {m.group(1).strip(): m.group(2) for m in TERM_LINE_RE.finditer(glossary)}
+    defined = {w for t in terms for w in CAPS_RE.findall(t)}
+    prose = re.sub(r"```.*?```", "", body, flags=re.S)
+    prose = re.sub(r"`[^`]*`", "", prose)
+    for tok in sorted(set(CAPS_RE.findall(prose))):
+        if tok in defined or tok in COMMON_ACRONYMS:
+            continue
+        if tok.endswith("_*") and any(d.startswith(tok[:-1]) for d in defined):
+            continue
+        errs.append(f"{rel}: term {tok!r} is used but never defined; add a '- **{tok}**: ...' line under ## Terms")
+    for term, definition in terms.items():
+        m = re.match(r"(\d+)\s", term)
+        if not m:
+            continue
+        named = definition.rsplit(":", 1)[-1] if ":" in definition else ""
+        items = [x for x in re.split(r",|\band\b", named) if x.strip()]
+        if len(items) != int(m.group(1)):
+            errs.append(f"{rel}: term {term!r} promises {m.group(1)} items but its definition does not name them; "
+                        "name them after a colon, or drop the number")
+    return errs
+
+
 def candidate_refs(text: str):
     for m in LINK_RE.finditer(text):
         yield m.group(1).split("#", 1)[0]
@@ -79,7 +117,7 @@ def run(root: Path) -> list[str]:
     if not skills:
         errs.append("no skills/*/SKILL.md found")
     for s in skills:
-        errs += [e.replace(root.as_posix() + "/", "") for e in lint_skill(s)]
+        errs += [e.replace(root.as_posix() + "/", "") for e in lint_skill(s) + undefined_terms(s)]
     for md in sorted(root.rglob("*.md")):
         if ".git" in md.parts or "dist" in md.relative_to(root).parts:
             continue
