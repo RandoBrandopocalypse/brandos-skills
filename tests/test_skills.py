@@ -78,13 +78,13 @@ class F25Contradictions(unittest.TestCase):
         self.body = body(self.text)
 
     def test_logins_are_human_only(self):
-        bot = next(l for l in self.body.splitlines() if l.startswith("- **AGENT**"))
+        bot = next(l for l in self.body.splitlines() if l.startswith("- **AGENT**: lookups"))
         human = next(l for l in self.body.splitlines() if l.startswith("- **HUMAN**: 5 minutes"))
         self.assertNotIn("login", bot.lower())
         self.assertIn("Logins", human)
 
     def test_bot_maps_to_agent_roles(self):
-        bot = next(l for l in self.body.splitlines() if l.startswith("- **AGENT**"))
+        bot = next(l for l in self.body.splitlines() if l.startswith("- **AGENT**: lookups"))
         self.assertIn("AGENT_*", bot)
 
     def test_trigger_is_narrow(self):
